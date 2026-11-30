@@ -3,11 +3,13 @@ using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using ApiEcommerce.Models.Dtos;
 using ApiEcommerce.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ApiEcommerce.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class ProductsController : ControllerBase
     {
         private readonly IProductRepository _productRepository;
@@ -21,7 +23,19 @@ namespace ApiEcommerce.Controllers
         _mapper = mapper;
     }
 
+    [AllowAnonymous]   
+    [HttpGet]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public IActionResult GetProducts()
+    {
+      var products = _productRepository.GetProducts();
+      var productsDto = _mapper.Map<List<ProductDto>>(products);
+      return Ok(productsDto);
+    }
+ 
     //Metodo get por IdProduct
+    [AllowAnonymous]  
     [HttpGet("{IdProduct:int}", Name = "GetProduct")]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

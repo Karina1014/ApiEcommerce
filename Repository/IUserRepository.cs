@@ -11,4 +11,5 @@ public interface IUserRepository
      bool IsUniqueUser(string username);
      Task<UserLoginResponseDto> Login(UserLoginDto userLoginDto);
      Task<User> Register(CreateUserDto createUserDto);
+    bool IsUniqueUser(object username);
 }
