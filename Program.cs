@@ -1,7 +1,11 @@
 using ApiEcommerce.Repository;
 using ApiEcommerce.Mapping;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 var builder = WebApplication.CreateBuilder(args);
+
 
 // 1. Configuración de la base de datos
 var dbConnectionString = builder.Configuration.GetConnectionString("ConexionSql");
@@ -23,6 +27,31 @@ builder.Services.AddControllers();
 // 5. Configuración de Swagger (UI interactiva)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+
+var secreteKey = builder.Configuration.GetValue<string>("ApiSetting:secreteKey");
+if (string.IsNullOrEmpty(secreteKey))
+{
+    throw new InvalidOperationException("Secretekey no configurara");
+}
+
+builder.Services.AddAuthentication(options=>
+{
+ options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+ options.DefaultChallengeScheme =  JwtBearerDefaults.AuthenticationScheme;   
+}).AddJwtBearer(options =>
+{
+    options.RequireHttpsMetadata = false;
+    options.SaveToken = true;
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey  = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secreteKey)),
+        ValidateIssuer = false,
+        ValidateAudience = true
+    };
+})
+;
 
 var app = builder.Build();
 
