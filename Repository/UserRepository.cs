@@ -1,39 +1,130 @@
 using System;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using ApiEcommerce.Models;
 using ApiEcommerce.Models.Dtos;
-
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.IdentityModel.Tokens;
 namespace ApiEcommerce.Repository;
 
 public class UserRepository : IUserRepository
 {
-    //Creamos una instancia del contexto
-    private readonly AplicationDbContext _db;
-    //Constructor
-    public UserRepository(AplicationDbContext db)
-    {
-        _db = db;
-    }
-    public User? GetUser(int IdUser)
-    {
-        return _db.Users.FirstOrDefault(u => u.IdUser == IdUser);
-    }
+  private readonly AplicationDbContext _db;
+  private string? secretKey;
 
-    public ICollection<User> GetUsers()
-    {
-        return _db.Users.OrderBy(u=> u.UserName).ToList();
-    }
+  public UserRepository(AplicationDbContext db, IConfiguration configuration)
+  {
+    _db = db;
+    secretKey = configuration.GetValue<string>("ApiSetting:secreteKey");
+  }
+  public User? GetUser(int IdUser)
+  {
+    return _db.Users.FirstOrDefault(u => u.IdUser == IdUser);
+  }
 
-    public bool IsUniqueUser(string username)
-    {
-        return !_db.Users.Any(u => u.UserName.ToLower().Trim()== username.ToLower().Trim());
-    }
+  public ICollection<User> GetUsers()
+  {
+    return _db.Users.OrderBy(u => u.UserName).ToList();
+  }
 
-    public Task<UserLoginResponseDto> Login(UserLoginDto userLoginDto)
+  public bool IsUniqueUser(string username)
+  {
+    return !_db.Users.Any(u => u.UserName.ToLower().Trim() == username.ToLower().Trim());
+  }
+
+    public bool IsUniqueUser(object username)
     {
         throw new NotImplementedException();
     }
 
-    public Task<User> Register(CreateUserDto createUserDto)
+    public async Task<UserLoginResponseDto> Login(UserLoginDto userLoginDto)
+  {
+    if (string.IsNullOrEmpty(userLoginDto.UserName))
+    {
+      return new UserLoginResponseDto()
+      {
+        Token = "",
+        User = null,
+        Message = "El Username es requerido "
+      };
+    }
+    var user = await _db.Users.FirstOrDefaultAsync<User>(u => u.UserName.ToLower().Trim() == userLoginDto.UserName.ToLower().Trim());
+    if (user == null)
+    {
+      return new UserLoginResponseDto()
+      {
+        Token = "",
+        User = null,
+        Message = "Username no encontrado"
+      };
+    }
+    if (!BCrypt.Net.BCrypt.Verify(userLoginDto.Password, user.Password))
+    {
+      return new UserLoginResponseDto()
+      {
+        Token = "",
+        User = null,
+        Message = "Credenciales son incorrectas"
+      };
+    }
+    // JWT
+    var handlerToken = new JwtSecurityTokenHandler();
+    if (string.IsNullOrWhiteSpace(secretKey))
+    {
+      throw new InvalidOperationException("SecretKey no esta configurada");
+    }
+    var key = Encoding.UTF8.GetBytes(secretKey);
+    var tokenDescriptor = new SecurityTokenDescriptor
+    {
+      Subject = new ClaimsIdentity(new[]
+      {
+         new Claim("IdUser", user.IdUser.ToString()),
+        new Claim("username",user.UserName),
+        new Claim(ClaimTypes.Role,user.Roles ?? string.Empty),
+    
+      }
+      ),
+      Expires = DateTime.UtcNow.AddHours(2),
+      SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+    };
+    var token = handlerToken.CreateToken(tokenDescriptor);
+    return new UserLoginResponseDto()
+    {
+      Token = handlerToken.WriteToken(token),
+      User = new UserRegisterDto()
+      {
+        IdUserRegister = user.IdUser.ToString(),
+        UserName = user.UserName,
+        Name = user.Name,
+        Roles = user.Roles,
+        Password = user.Password ?? ""
+      },
+      Message = "Usuario logueado correctamente"
+    };
+
+  }
+
+  public async Task<User> Register(CreateUserDto createUserDto)
+  {
+    var encriptedPassword = BCrypt.Net.BCrypt.HashPassword(createUserDto.Password);
+    var user = new User()
+    {
+      UserName = createUserDto.UserName ?? "No Username",
+      Name = createUserDto.Name,
+      Roles = createUserDto.Roles,
+      Password = encriptedPassword
+    };
+    _db.Users.Add(user);
+    await _db.SaveChangesAsync();
+    return user;
+  }
+}
+
+public class ApplicationDbContext
+{
+    public static implicit operator ApplicationDbContext(AplicationDbContext v)
     {
         throw new NotImplementedException();
     }

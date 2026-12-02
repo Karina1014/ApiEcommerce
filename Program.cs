@@ -15,10 +15,13 @@ builder.Services.AddDbContext<AplicationDbContext>(options =>
 // 2. Registro del Repositorio (Inyección de dependencias)
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>(); 
+  
 // 3. AutoMapper
 builder.Services.AddAutoMapper(cfg => {
     cfg.AddProfile<CategoryProfile>();
     cfg.AddProfile<ProductProfile>();
+    cfg.AddProfile<UserProfile>();
 });
 
 // 4. Controladores
@@ -48,7 +51,7 @@ builder.Services.AddAuthentication(options=>
         ValidateIssuerSigningKey = true,
         IssuerSigningKey  = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secreteKey)),
         ValidateIssuer = false,
-        ValidateAudience = true
+        ValidateAudience = false
     };
 })
 ;
@@ -64,6 +67,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
