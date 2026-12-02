@@ -1,8 +1,10 @@
+using ApiEcommerce.Constants;
 using ApiEcommerce.Repository;
 using ApiEcommerce.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using System.Text;
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,7 +31,37 @@ builder.Services.AddControllers();
 
 // 5. Configuración de Swagger (UI interactiva)
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(
+ options =>
+  {
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+      Description = "Nuestra API utiliza la Autenticación JWT usando el esquema Bearer. \n\r\n\r" +
+                    "Ingresa la palabra a continuación el token generado en login.\n\r\n\r" +
+                    "Ejemplo: \"12345abcdef\"",
+      Name = "Authorization",
+      In = ParameterLocation.Header,
+      Type = SecuritySchemeType.Http,
+      Scheme = "Bearer"
+    });
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+      [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+    });
+  }
+);
+
+builder.Services.AddCors(options =>
+  {
+    options.AddPolicy(PolicyNames.AllowSpecificOrigin,
+    builder =>
+    {
+      builder.WithOrigins("*").AllowAnyMethod().AllowAnyHeader();
+    }
+    );
+  }
+
+);
 
 
 var secreteKey = builder.Configuration.GetValue<string>("ApiSetting:secreteKey");
@@ -66,6 +98,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors(PolicyNames.AllowSpecificOrigin);
 
 app.UseAuthentication();
 app.UseAuthorization();
