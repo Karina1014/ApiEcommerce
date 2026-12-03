@@ -38,13 +38,16 @@ namespace ApiEcommerce.Controllers
 
         [AllowAnonymous]
         [HttpGet("{IdCategory:int}",Name = "GetCategory")]
+        [ResponseCache(Duration = 10)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public IActionResult GetCategory(int IdCategory)
         {
+            System.Console.WriteLine($"Buscando categoria con el id {IdCategory} a las {DateTime.Now} ");
             var category = _categoryRepository.GetCategory(IdCategory);
+            System.Console.WriteLine($"Categoria encontrada con ID {IdCategory}"); 
             if (category == null)
             {
                 return NotFound($"La categoria con el id {IdCategory} no existe");
