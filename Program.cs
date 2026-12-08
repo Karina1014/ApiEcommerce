@@ -35,14 +35,8 @@ builder.Services.AddAutoMapper(cfg => {
 // 4. Controladores
 builder.Services.AddControllers(options =>
 {
-  options.CacheProfiles.Add("Default10", new CacheProfile()
-  {
-    Duration = 10
-  });
-  options.CacheProfiles.Add("Default20", new CacheProfile()
-  {
-    Duration = 20
-  });
+  options.CacheProfiles.Add(CacheProfiles.Default10, CacheProfiles.Profile10);
+  options.CacheProfiles.Add(CacheProfiles.Default20, CacheProfiles.Profile20);
 });
 
 // 5. Configuración de Swagger (UI interactiva)
