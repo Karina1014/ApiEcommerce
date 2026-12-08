@@ -1,4 +1,6 @@
+using ApiEcommerce.Constants;
 using ApiEcommerce.Repository;
+using Asp.Versioning;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using ApiEcommerce.Models.Dtos;
@@ -7,8 +9,9 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace ApiEcommerce.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/v{version:apiVersion}/[controller]")]
     [ApiController]
+    [ApiVersionNeutral]
     [Authorize]
     public class ProductsController : ControllerBase
     {
