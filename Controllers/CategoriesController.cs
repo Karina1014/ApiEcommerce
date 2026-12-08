@@ -38,7 +38,8 @@ namespace ApiEcommerce.Controllers
 
         [AllowAnonymous]
         [HttpGet("{IdCategory:int}",Name = "GetCategory")]
-        [ResponseCache(Duration = 10)]
+        //[ResponseCache(Duration = 10)]
+        [ResponseCache(CacheProfileName = "Default20")]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

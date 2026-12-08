@@ -3,6 +3,7 @@ using ApiEcommerce.Repository;
 using ApiEcommerce.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
@@ -32,7 +33,17 @@ builder.Services.AddAutoMapper(cfg => {
 });
 
 // 4. Controladores
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+  options.CacheProfiles.Add("Default10", new CacheProfile()
+  {
+    Duration = 10
+  });
+  options.CacheProfiles.Add("Default20", new CacheProfile()
+  {
+    Duration = 20
+  });
+});
 
 // 5. Configuración de Swagger (UI interactiva)
 builder.Services.AddEndpointsApiExplorer();
